@@ -2,32 +2,42 @@ import UIKit
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
-    var window: UIWindow?
-    private var assetServer: LocalAssetServer?
-    private var rootController: FlightyViewController?
+    /// Resolves Flighty.app/web reliably even when loaded via LiveContainer's dlopen() guest loader.
+    static func resolveWebRootURL() -> URL {
+        let candidates: [URL?] = [
+            Bundle(for: AppDelegate.self).url(forResource: "web", withExtension: nil),
+            Bundle.main.url(forResource: "web", withExtension: nil),
+            Bundle(for: AppDelegate.self).resourceURL?.appendingPathComponent("web"),
+            Bundle.main.resourceURL?.appendingPathComponent("web"),
+            Bundle(for: AppDelegate.self).bundleURL.appendingPathComponent("web"),
+            Bundle.main.bundleURL.appendingPathComponent("web")
+        ]
+        for case let url? in candidates {
+            let index = url.appendingPathComponent("index.html")
+            if FileManager.default.fileExists(atPath: index.path) {
+                return url
+            }
+        }
+        return Bundle(for: AppDelegate.self).bundleURL.appendingPathComponent("web")
+    }
 
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        let webRoot = Bundle.main.resourceURL?.appendingPathComponent("web")
-            ?? Bundle.main.bundleURL.appendingPathComponent("web")
-        let server = LocalAssetServer(webRootURL: webRoot)
-        self.assetServer = server
-
-        let vc = FlightyViewController(assetServer: server)
-        self.rootController = vc
-
-        let win = UIWindow(frame: UIScreen.main.bounds)
-        win.backgroundColor = UIColor(red: 11.0 / 255.0, green: 15.0 / 255.0, blue: 25.0 / 255.0, alpha: 1.0)
-        win.rootViewController = vc
-        win.makeKeyAndVisible()
-        self.window = win
-
-        return true
+        true
     }
 
-    func applicationWillEnterForeground(_ application: UIApplication) {
-        rootController?.handleForegroundResume()
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let config = UISceneConfiguration(
+            name: "Default Configuration",
+            sessionRole: connectingSceneSession.role
+        )
+        config.delegateClass = SceneDelegate.self
+        return config
     }
 }

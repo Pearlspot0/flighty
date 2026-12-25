@@ -1,4 +1,4 @@
-name: Build Flighty iOS IPA (SideStore & LiveContainer)
+name: Build Flighty LiveContainer IPA
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build-ipa:
-    name: Build Unsigned arm64 Flighty.ipa
+    name: Build LiveContainer arm64 Flighty.ipa
     runs-on: macos-15
 
     steps:
@@ -37,7 +37,7 @@ jobs:
         working-directory: ios
         run: xcodegen generate
 
-      - name: Build unsigned arm64 Flighty.app
+      - name: Build unsigned arm64 Flighty.app for LiveContainer
         run: |
           xcodebuild \
             -project ios/Flighty.xcodeproj \
@@ -54,12 +54,23 @@ jobs:
             DEVELOPMENT_TEAM="" \
             clean build
 
-      - name: Package Flighty.ipa for SideStore & LiveContainer
+      - name: Verify LiveContainer single-binary constraints & package Flighty.ipa
         run: |
           mkdir -p build/Payload
           cp -R build/DerivedData/Build/Products/Release-iphoneos/Flighty.app build/Payload/Flighty.app
+
+          # Strip any stale signatures or provisioning files so LiveContainer signs cleanly on-device
           find build/Payload/Flighty.app -name "_CodeSignature" -type d -exec rm -rf {} + || true
           rm -f build/Payload/Flighty.app/embedded.mobileprovision
+
+          # Sanity-check LiveContainer compatibility: bundled web/index.html present, zero nested frameworks
+          test -f build/Payload/Flighty.app/web/index.html
+          if [ -d build/Payload/Flighty.app/Frameworks ]; then
+            echo "Unexpected embedded Frameworks found:"
+            ls -la build/Payload/Flighty.app/Frameworks
+            exit 1
+          fi
+
           cd build
           zip -qr Flighty.ipa Payload
           ls -lh Flighty.ipa
@@ -67,12 +78,21 @@ jobs:
       - name: Upload Flighty.ipa Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Flighty-iOS-IPA
+          name: Flighty-LiveContainer-IPA
           path: build/Flighty.ipa
-          retention-days: 30
+          retention-days: 90
 
-      - name: Attach Flighty.ipa to GitHub Release (on version tags)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish Flighty.ipa to GitHub Release (for direct LiveContainer import & Sources)
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest' }}
+          name: Flighty ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'LiveContainer Build' }}
+          body: |
+            Unsigned arm64 `Flighty.ipa` compiled specifically for **LiveContainer** (iOS/iPadOS 15–27, Fullscreen + Multitasking, JIT-less & JIT compatible, zero embedded third-party frameworks).
+
+            ### Install Directly in LiveContainer
+            1. Tap **`Flighty.ipa`** below on your iPhone/iPad to download it to Files.
+            2. Open **LiveContainer** → tap **`+`** (top-right) → **Import IPA** → select **`Flighty.ipa`**.
+            3. Tap **Flighty** to launch (supports both Fullscreen and LiveContainer Multitasking).
           files: build/Flighty.ipa
+          make_latest: true
