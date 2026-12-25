@@ -1,0 +1,78 @@
+name: Build Flighty iOS IPA (SideStore & LiveContainer)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    name: Build Unsigned arm64 Flighty.ipa
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies & sync web bundle
+        run: |
+          npm ci
+          npm run ios:sync
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned arm64 Flighty.app
+        run: |
+          xcodebuild \
+            -project ios/Flighty.xcodeproj \
+            -scheme Flighty \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build/DerivedData \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            clean build
+
+      - name: Package Flighty.ipa for SideStore & LiveContainer
+        run: |
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/Flighty.app build/Payload/Flighty.app
+          find build/Payload/Flighty.app -name "_CodeSignature" -type d -exec rm -rf {} + || true
+          rm -f build/Payload/Flighty.app/embedded.mobileprovision
+          cd build
+          zip -qr Flighty.ipa Payload
+          ls -lh Flighty.ipa
+
+      - name: Upload Flighty.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flighty-iOS-IPA
+          path: build/Flighty.ipa
+          retention-days: 30
+
+      - name: Attach Flighty.ipa to GitHub Release (on version tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/Flighty.ipa

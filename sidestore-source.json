@@ -1,0 +1,33 @@
+{
+  "name": "Flighty Source",
+  "identifier": "com.flighty.source",
+  "subtitle": "Live ADS-B Flight Tracking, FlightDeck PFD & ACARS Telemetry",
+  "description": "Official SideStore / LiveContainer AltSource feed for Flighty.",
+  "apps": [
+    {
+      "name": "Flighty",
+      "bundleIdentifier": "com.flighty.telemetry",
+      "developerName": "Flighty",
+      "subtitle": "Live Radar, FlightDeck PFD & ACARS",
+      "localizedDescription": "Real-time global ADS-B flight tracking, cockpit Primary Flight Display, ACARS & CPDLC datalink messaging, NOAA aviation weather overlays, and local readsb/dump1090 receiver support.",
+      "iconURL": "https://raw.githubusercontent.com/<OWNER>/<REPO>/main/ios/Flighty/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
+      "tintColor": "38BDF8",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-25",
+          "localizedDescription": "Initial Flighty iOS release optimized for SideStore and LiveContainer.",
+          "downloadURL": "https://github.com/<OWNER>/<REPO>/releases/latest/download/Flighty.ipa",
+          "size": 4500000,
+          "minOSVersion": "15.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSLocalNetworkUsageDescription": "Connects to local readsb, dump1090, or tar1090 ADS-B receivers on your Wi-Fi network."
+        }
+      }
+    }
+  ]
+}
