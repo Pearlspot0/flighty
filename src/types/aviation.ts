@@ -8,7 +8,7 @@ export type FlightPhase =
   | 'APPROACH'
   | 'EMERGENCY';
 
-export type DataSourceTag = 'SIM' | 'OPENSKY' | 'FR24' | 'READSB' | 'ADSB_LOL';
+export type DataSourceTag = 'LIVE_ADSB' | 'SIM' | 'OPENSKY' | 'FR24' | 'READSB' | 'ADSB_LOL';
 
 export type ActiveView = 'map' | 'flightdeck' | 'acars' | 'fleet';
 
@@ -63,8 +63,12 @@ export interface AircraftState {
   airframeAgeYears: number;
   originIcao: string;
   originIata: string;
+  originLat?: number;
+  originLon?: number;
   destinationIcao: string;
   destinationIata: string;
+  destinationLat?: number;
+  destinationLon?: number;
   lat: number;
   lon: number;
   altitudeFt: number; // Barometric altitude in feet
@@ -297,7 +301,7 @@ export interface WeatherLayerState {
   radarOpacity: number;
 }
 
-export type FlightProviderId = 'simulator' | 'opensky' | 'fr24' | 'readsb';
+export type FlightProviderId = 'live_adsb' | 'opensky' | 'fr24' | 'readsb' | 'simulator';
 export type AcarsProviderId = 'simulator' | 'airframes';
 
 export interface ProviderConfigState {

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AIRPORTS, REGION_PRESETS } from '../../data/airports';
+import { searchLiveFlightWorldwide } from '../../services/providers/flight/liveAdsbProvider';
 import type { WeatherBundle } from '../../services/providers/types';
 import { useFlightyStore } from '../../store/useFlightyStore';
 import type { AircraftCategory, AircraftState, MapStyleMode } from '../../types/aviation';
@@ -62,6 +63,9 @@ export function FilterSidebar({
 
   const selectedIcao24 = useFlightyStore((s) => s.selectedIcao24);
   const selectAircraft = useFlightyStore((s) => s.selectAircraft);
+  const pinLiveAircraft = useFlightyStore((s) => s.pinLiveAircraft);
+  const setMapCenter = useFlightyStore((s) => s.setMapCenter);
+  const updateProviderConfig = useFlightyStore((s) => s.updateProviderConfig);
   const triggerMapFly = useFlightyStore((s) => s.triggerMapFly);
 
   const selectedAirportIcao = useFlightyStore((s) => s.selectedAirportIcao);
@@ -69,6 +73,38 @@ export function FilterSidebar({
   const setSelectedMetarIcao = useFlightyStore((s) => s.setSelectedMetarIcao);
 
   const [fidsDirection, setFidsDirection] = useState<'departures' | 'arrivals'>('departures');
+  const [liveLookupLoading, setLiveLookupLoading] = useState(false);
+  const [liveLookupMsg, setLiveLookupMsg] = useState<string | null>(null);
+
+  const handleWorldwideLookup = async () => {
+    const q = filters.searchQuery.trim();
+    if (!q || liveLookupLoading) return;
+    setLiveLookupLoading(true);
+    setLiveLookupMsg(null);
+    try {
+      const res = await searchLiveFlightWorldwide(q);
+      if (res.matches.length > 0) {
+        const hit = res.matches[0];
+        if (useFlightyStore.getState().providerConfig.activeFlightProvider === 'simulator') {
+          updateProviderConfig({ activeFlightProvider: 'live_adsb' });
+        }
+        pinLiveAircraft(hit);
+        setMapCenter({ lat: hit.lat, lon: hit.lon });
+        triggerMapFly({ center: [hit.lon, hit.lat], zoom: 6.5 });
+        updateFilters({ searchQuery: '' });
+      } else if (!res.providerReachable) {
+        setLiveLookupMsg('Live ADS-B unreachable (check internet connection).');
+      } else {
+        setLiveLookupMsg(
+          `No active airborne signal found for "${q.toUpperCase()}" (${res.triedTerms.slice(0, 2).join(' / ')}).`
+        );
+      }
+    } catch {
+      setLiveLookupMsg('Worldwide search error — please retry.');
+    } finally {
+      setLiveLookupLoading(false);
+    }
+  };
 
   const airlines = useMemo(() => {
     const map = new Map<string, string>();
@@ -186,16 +222,44 @@ export function FilterSidebar({
       {sidebarTab === 'filters' && (
         <div className="flex flex-1 flex-col overflow-hidden">
           <div className="space-y-3 overflow-y-auto p-3 border-b border-slate-800/80">
-            {/* Search Input */}
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-500" />
-              <input
-                type="text"
-                value={filters.searchQuery}
-                onChange={(e) => updateFilters({ searchQuery: e.target.value })}
-                placeholder="Callsign, tail, hex, route..."
-                className="w-full rounded-lg bg-[#080D17] py-1.5 pr-3 pl-8 text-xs text-slate-100 placeholder-slate-500 border border-slate-800 focus:border-cyan-500/60 focus:outline-none"
-              />
+            {/* Search Input + Worldwide Live Lookup */}
+            <div className="space-y-1.5">
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-500" />
+                <input
+                  type="text"
+                  value={filters.searchQuery}
+                  onChange={(e) => {
+                    updateFilters({ searchQuery: e.target.value });
+                    setLiveLookupMsg(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && filters.searchQuery.trim().length >= 3) {
+                      void handleWorldwideLookup();
+                    }
+                  }}
+                  placeholder="Flight # (UA123), tail, hex, route..."
+                  className="w-full rounded-lg bg-[#080D17] py-1.5 pr-3 pl-8 text-xs text-slate-100 placeholder-slate-500 border border-slate-800 focus:border-cyan-500/60 focus:outline-none"
+                />
+              </div>
+              {filters.searchQuery.trim().length >= 3 && (
+                <button
+                  type="button"
+                  onClick={() => void handleWorldwideLookup()}
+                  disabled={liveLookupLoading}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-cyan-500/18 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 border border-cyan-500/35 transition hover:bg-cyan-500/28 disabled:opacity-60"
+                >
+                  <Globe className="h-3.5 w-3.5" />
+                  <span>
+                    {liveLookupLoading
+                      ? 'Searching global ADS-B...'
+                      : `Track "${filters.searchQuery.trim().toUpperCase()}" Worldwide`}
+                  </span>
+                </button>
+              )}
+              {liveLookupMsg && (
+                <p className="text-[10px] leading-snug text-amber-300">{liveLookupMsg}</p>
+              )}
             </div>
 
             {/* Region Presets */}

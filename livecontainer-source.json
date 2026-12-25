@@ -14,11 +14,11 @@
       "tintColor": "38BDF8",
       "versions": [
         {
-          "version": "1.0.0",
+          "version": "1.1.0",
           "date": "2026-12-25",
-          "localizedDescription": "LiveContainer-optimized build with UIScene Multitasking support, iOS safe-area bottom navigation, embedded loopback MapLibre server, and CORS-free NOAA/readsb proxy.",
+          "localizedDescription": "Live Global ADS-B enabled by default (ADSB.lol + Airplanes.live + adsb.fi + OpenSky failover), instant worldwide flight-number search with IATA-to-ICAO resolution (e.g. UA123, DL45, WN200), live origin/destination route lookup, and LiveContainer Multitasking.",
           "downloadURL": "https://github.com/Pearlspot0/flighty/releases/latest/download/Flighty.ipa",
-          "size": 4500000,
+          "size": 3600000,
           "minOSVersion": "15.0"
         }
       ],

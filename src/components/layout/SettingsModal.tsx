@@ -8,14 +8,14 @@ const FLIGHT_PROVIDER_OPTIONS: {
   subtitle: string;
 }[] = [
   {
-    id: 'simulator',
-    title: 'Built-in Live Simulator',
-    subtitle: 'Runs out-of-the-box with 50+ global flights, winds, trails & replay',
+    id: 'live_adsb',
+    title: 'Live Global ADS-B (Free · Default)',
+    subtitle: 'Real airborne flights via ADSB.lol + Airplanes.live + adsb.fi — zero API key required',
   },
   {
     id: 'opensky',
     title: 'OpenSky Network API',
-    subtitle: 'Free-tier global ADS-B REST API (anonymous or OPENSKY_USER/PASS)',
+    subtitle: 'Crowd-sourced global ADS-B REST API (anonymous or OPENSKY_USER/PASS)',
   },
   {
     id: 'readsb',
@@ -26,6 +26,11 @@ const FLIGHT_PROVIDER_OPTIONS: {
     id: 'fr24',
     title: 'Flightradar24 Commercial API',
     subtitle: 'Live global positions via FR24_API_KEY',
+  },
+  {
+    id: 'simulator',
+    title: 'Built-in Demo Simulator',
+    subtitle: 'Offline demo mode with 70+ simulated great-circle tracks & replay',
   },
 ];
 

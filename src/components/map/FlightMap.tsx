@@ -312,17 +312,32 @@ export function FlightMap({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
+    const initialCenter = useFlightyStore.getState().mapCenter;
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: createBaseMapStyle(useFlightyStore.getState().mapStyle),
-      center: compact ? [-42, 46] : [-32, 39],
-      zoom: compact ? 3.2 : 2.25,
+      center: compact ? [-95.0, 39.5] : [initialCenter.lon, initialCenter.lat],
+      zoom: compact ? 4.0 : 4.2,
       minZoom: 1.3,
       maxZoom: 14,
       pitch: 0,
       bearing: 0,
       attributionControl: compact ? false : undefined,
     });
+
+    let moveTimer: number | undefined;
+    if (!compact) {
+      map.on('moveend', () => {
+        window.clearTimeout(moveTimer);
+        moveTimer = window.setTimeout(() => {
+          const c = map.getCenter();
+          useFlightyStore.getState().setMapCenter({
+            lat: Number(c.lat.toFixed(2)),
+            lon: Number(c.lng.toFixed(2)),
+          });
+        }, 550);
+      });
+    }
 
     if (!compact) {
       map.addControl(
@@ -789,6 +804,7 @@ export function FlightMap({
     mapRef.current = map;
 
     return () => {
+      window.clearTimeout(moveTimer);
       resizeObserver.disconnect();
       hoverPopupRef.current?.remove();
       hoverPopupRef.current = null;
@@ -1141,19 +1157,32 @@ export function FlightMap({
         : EMPTY_FC
     );
 
-    const orig = AIRPORT_BY_ICAO[selectedAircraft.originIcao];
-    const dest = AIRPORT_BY_ICAO[selectedAircraft.destinationIcao];
+    const origHub = AIRPORT_BY_ICAO[selectedAircraft.originIcao];
+    const destHub = AIRPORT_BY_ICAO[selectedAircraft.destinationIcao];
+    const origCoords =
+      origHub
+        ? { lat: origHub.lat, lon: origHub.lon, iata: origHub.iata }
+        : selectedAircraft.originLat != null && selectedAircraft.originLon != null
+        ? { lat: selectedAircraft.originLat, lon: selectedAircraft.originLon, iata: selectedAircraft.originIata }
+        : null;
+    const destCoords =
+      destHub
+        ? { lat: destHub.lat, lon: destHub.lon, iata: destHub.iata }
+        : selectedAircraft.destinationLat != null && selectedAircraft.destinationLon != null
+        ? { lat: selectedAircraft.destinationLat, lon: selectedAircraft.destinationLon, iata: selectedAircraft.destinationIata }
+        : null;
+
     const activePt =
       replay.active && trail.length > 1
         ? trail[Math.min(endIdx, trail.length - 1)]
         : { lat: selectedAircraft.lat, lon: selectedAircraft.lon };
 
-    if (dest) {
+    if (destCoords) {
       const remSegments = generateGreatCircleSegments(
         activePt.lat,
         activePt.lon,
-        dest.lat,
-        dest.lon,
+        destCoords.lat,
+        destCoords.lon,
         48
       );
       remSrc.setData({
@@ -1169,18 +1198,18 @@ export function FlightMap({
     }
 
     const endpointFeatures: Feature[] = [];
-    if (orig) {
+    if (origCoords) {
       endpointFeatures.push({
         type: 'Feature',
-        properties: { code: orig.iata },
-        geometry: { type: 'Point', coordinates: [orig.lon, orig.lat] },
+        properties: { code: origCoords.iata },
+        geometry: { type: 'Point', coordinates: [origCoords.lon, origCoords.lat] },
       });
     }
-    if (dest) {
+    if (destCoords) {
       endpointFeatures.push({
         type: 'Feature',
-        properties: { code: dest.iata },
-        geometry: { type: 'Point', coordinates: [dest.lon, dest.lat] },
+        properties: { code: destCoords.iata },
+        geometry: { type: 'Point', coordinates: [destCoords.lon, destCoords.lat] },
       });
     }
     endSrc.setData({ type: 'FeatureCollection', features: endpointFeatures });

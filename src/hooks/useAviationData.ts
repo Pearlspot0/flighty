@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { AIRPORTS } from '../data/airports';
+import { enrichRouteForCallsign } from '../services/providers/flight/liveAdsbProvider';
 import {
   aviationWeatherProvider,
   fetchAcarsWithFallback,
@@ -14,20 +15,72 @@ const WEATHER_STATION_ICAOS = AIRPORTS.slice(0, 20).map((a) => a.icao);
 
 export function useLiveFlightsQuery() {
   const providerConfig = useFlightyStore((s) => s.providerConfig);
+  const mapCenter = useFlightyStore((s) => s.mapCenter);
+  const pinnedAircraft = useFlightyStore((s) => s.pinnedAircraft);
+  const selectedIcao24 = useFlightyStore((s) => s.selectedIcao24);
 
-  return useQuery({
+  // Quantize mapCenter to 1° buckets so micro-pans don't spam upstream APIs,
+  // while panning to a new region/city immediately fetches real aircraft there!
+  const qLat = Math.round(mapCenter.lat);
+  const qLon = Math.round(mapCenter.lon);
+
+  const bounds = useMemo(
+    () => ({
+      lamin: Math.max(-85, qLat - 4.5),
+      lamax: Math.min(85, qLat + 4.5),
+      lomin: Math.max(-180, qLon - 6),
+      lomax: Math.min(180, qLon + 6),
+    }),
+    [qLat, qLon]
+  );
+
+  const pinnedHex = pinnedAircraft?.icao24 ?? null;
+
+  const query = useQuery({
     queryKey: [
       'flights',
       providerConfig.activeFlightProvider,
       providerConfig.localReadsbUrl,
       providerConfig.fr24ApiKey,
       providerConfig.openskyUser,
+      providerConfig.activeFlightProvider === 'live_adsb' ||
+      providerConfig.activeFlightProvider === 'opensky'
+        ? `${qLat},${qLon}`
+        : 'global',
+      pinnedHex,
     ],
-    queryFn: () => fetchFlightStatesWithFallback(providerConfig),
+    queryFn: () => fetchFlightStatesWithFallback(providerConfig, bounds, pinnedHex),
     refetchInterval: providerConfig.pollIntervalMs,
-    staleTime: Math.max(1000, providerConfig.pollIntervalMs - 500),
+    staleTime: Math.max(1500, providerConfig.pollIntervalMs - 1000),
     refetchOnWindowFocus: false,
+    placeholderData: (prev) => prev,
   });
+
+  // Merge freshly pinned aircraft immediately so search results appear with 0ms latency
+  const mergedData = useMemo(() => {
+    if (!query.data) return query.data;
+    if (!pinnedAircraft) return query.data;
+    const exists = query.data.aircraft.some((a) => a.icao24 === pinnedAircraft.icao24);
+    if (exists) return query.data;
+    return {
+      ...query.data,
+      aircraft: [pinnedAircraft, ...query.data.aircraft],
+    };
+  }, [query.data, pinnedAircraft]);
+
+  // Automatically look up real Origin/Destination route for the currently selected live flight
+  useEffect(() => {
+    if (!selectedIcao24 || !mergedData?.aircraft) return;
+    const selected = mergedData.aircraft.find((a) => a.icao24 === selectedIcao24);
+    if (selected && selected.source !== 'SIM' && selected.originIcao === '----') {
+      void enrichRouteForCallsign(selected.callsign);
+    }
+  }, [selectedIcao24, mergedData?.aircraft]);
+
+  return {
+    ...query,
+    data: mergedData,
+  };
 }
 
 export function useFilteredFlights(aircraft: AircraftState[]): AircraftState[] {
@@ -68,7 +121,7 @@ export function useAcarsQuery(activeAircraft: AircraftState[]) {
     queryKey: ['acars', providerConfig.activeAcarsProvider, providerConfig.airframesApiKey],
     queryFn: () => fetchAcarsWithFallback(providerConfig, activeAircraft),
     enabled: activeAircraft.length > 0,
-    refetchInterval: Math.max(4000, providerConfig.pollIntervalMs * 2),
+    refetchInterval: Math.max(5000, providerConfig.pollIntervalMs * 2),
     refetchOnWindowFocus: false,
   });
 }

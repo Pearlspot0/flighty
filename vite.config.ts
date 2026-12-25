@@ -17,7 +17,15 @@ function resilientAviationProxyPlugin(): Plugin {
         const url = req.url || '';
         let targetUrl: string | null = null;
 
-        if (url.startsWith('/api/awc/')) {
+        if (url.startsWith('/api/adsblol/')) {
+          targetUrl = `https://api.adsb.lol/${url.slice('/api/adsblol/'.length)}`;
+        } else if (url.startsWith('/api/airplaneslive/')) {
+          targetUrl = `https://api.airplanes.live/${url.slice('/api/airplaneslive/'.length)}`;
+        } else if (url.startsWith('/api/adsbfi/')) {
+          targetUrl = `https://opendata.adsb.fi/${url.slice('/api/adsbfi/'.length)}`;
+        } else if (url.startsWith('/api/routes/')) {
+          targetUrl = `https://vrs-standing-data.adsb.lol/routes/${url.slice('/api/routes/'.length)}`;
+        } else if (url.startsWith('/api/awc/')) {
           targetUrl = `https://aviationweather.gov/api/data/${url.slice('/api/awc/'.length)}`;
         } else if (url.startsWith('/api/rainviewer/')) {
           targetUrl = `https://api.rainviewer.com/${url.slice('/api/rainviewer/'.length)}`;

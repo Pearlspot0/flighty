@@ -430,9 +430,10 @@ export function FlightDetailsDrawer({
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-slate-500">Type / Airframe Age</div>
+              <div className="text-[10px] text-slate-500">Type / Airframe</div>
               <div className="font-mono-tech font-medium text-slate-200">
-                {aircraft.aircraftTypeCode} · {aircraft.airframeAgeYears.toFixed(1)} yrs
+                {aircraft.aircraftTypeCode}
+                {aircraft.airframeAgeYears > 0 ? ` · ${aircraft.airframeAgeYears.toFixed(1)} yrs` : ' · Live ADS-B'}
               </div>
             </div>
             <div>

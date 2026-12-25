@@ -58,6 +58,10 @@ interface FlightyStore {
   // Selection & map state
   selectedIcao24: string | null;
   selectAircraft: (icao24: string | null, flyTo?: boolean) => void;
+  pinnedAircraft: import('../types/aviation').AircraftState | null;
+  pinLiveAircraft: (ac: import('../types/aviation').AircraftState | null) => void;
+  mapCenter: { lat: number; lon: number };
+  setMapCenter: (center: { lat: number; lon: number }) => void;
   selectedAirportIcao: string;
   setSelectedAirportIcao: (icao: string) => void;
   selectedMetarIcao: string | null;
@@ -184,8 +188,8 @@ export const useFlightyStore = create<FlightyStore>((set) => ({
   shortcutsOpen: false,
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
 
-  // On desktop start focused on UAL901; on narrow iPhones let the live radar map fill the screen first
-  selectedIcao24: isMobileViewport() ? null : 'a317e2',
+  // Don't lock onto a hardcoded simulated hex on startup; let live aircraft populate naturally
+  selectedIcao24: null,
   selectAircraft: (icao24) =>
     set((state) => ({
       selectedIcao24: icao24,
@@ -197,6 +201,18 @@ export const useFlightyStore = create<FlightyStore>((set) => ({
           ? { active: false, playing: false, cursorRatio: 1, speed: 2 }
           : state.replay,
     })),
+
+  pinnedAircraft: null,
+  pinLiveAircraft: (pinnedAircraft) =>
+    set((state) => ({
+      pinnedAircraft,
+      selectedIcao24: pinnedAircraft ? pinnedAircraft.icao24 : state.selectedIcao24,
+      sidebarOpen: pinnedAircraft && isMobileViewport() ? false : state.sidebarOpen,
+    })),
+
+  // Default radar focus over Continental US; automatically updates whenever the user pans/zooms
+  mapCenter: { lat: 39.5, lon: -95.0 },
+  setMapCenter: (mapCenter) => set({ mapCenter }),
 
   selectedAirportIcao: 'KJFK',
   setSelectedAirportIcao: (selectedAirportIcao) => set({ selectedAirportIcao }),

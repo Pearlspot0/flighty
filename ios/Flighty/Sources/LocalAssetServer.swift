@@ -163,7 +163,23 @@ final class LocalAssetServer {
         var upstreamString: String?
         var gracefulFallback = false
 
-        if target.hasPrefix("/api/awc/") {
+        if target.hasPrefix("/api/adsblol/") {
+            let suffix = String(target.dropFirst("/api/adsblol/".count))
+            upstreamString = "https://api.adsb.lol/\(suffix)"
+            gracefulFallback = true
+        } else if target.hasPrefix("/api/airplaneslive/") {
+            let suffix = String(target.dropFirst("/api/airplaneslive/".count))
+            upstreamString = "https://api.airplanes.live/\(suffix)"
+            gracefulFallback = true
+        } else if target.hasPrefix("/api/adsbfi/") {
+            let suffix = String(target.dropFirst("/api/adsbfi/".count))
+            upstreamString = "https://opendata.adsb.fi/\(suffix)"
+            gracefulFallback = true
+        } else if target.hasPrefix("/api/routes/") {
+            let suffix = String(target.dropFirst("/api/routes/".count))
+            upstreamString = "https://vrs-standing-data.adsb.lol/routes/\(suffix)"
+            gracefulFallback = true
+        } else if target.hasPrefix("/api/awc/") {
             let suffix = String(target.dropFirst("/api/awc/".count))
             upstreamString = "https://aviationweather.gov/api/data/\(suffix)"
             gracefulFallback = true
