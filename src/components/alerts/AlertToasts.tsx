@@ -24,7 +24,7 @@ export function AlertToasts({ allAircraft }: AlertToastsProps) {
   if (activeToasts.length === 0) return null;
 
   return (
-    <div className="pointer-events-none fixed top-14 left-1/2 z-40 flex -translate-x-1/2 flex-col gap-2 w-[460px] max-w-[calc(100vw-2rem)]">
+    <div className="pointer-events-none fixed right-3 bottom-18 left-3 z-40 flex flex-col gap-2 md:top-14 md:right-auto md:bottom-auto md:left-1/2 md:w-[460px] md:-translate-x-1/2">
       {activeToasts.map((alert) => (
         <div
           key={alert.id}

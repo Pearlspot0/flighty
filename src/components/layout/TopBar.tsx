@@ -80,7 +80,7 @@ export function TopBar({
             </div>
           </button>
 
-        <nav className="flex items-center gap-1" aria-label="Primary Views">
+        <nav className="hidden md:flex items-center gap-1" aria-label="Primary Views">
           {NAV_TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeView === tab.id;
@@ -97,7 +97,7 @@ export function TopBar({
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">{tab.label}</span>
+                <span>{tab.label}</span>
                 {tab.id === 'acars' && acarsCount > 0 && (
                   <span className="hidden lg:inline rounded bg-slate-800 px-1 font-mono-tech text-[9px] text-emerald-400">
                     {acarsCount}

@@ -5,6 +5,7 @@ import { AlertToasts } from './components/alerts/AlertToasts';
 import { FleetDatabaseView } from './components/fleet/FleetDatabaseView';
 import { FlightDeckView } from './components/flightdeck/FlightDeckView';
 import { CommandPalette } from './components/layout/CommandPalette';
+import { MobileTabBar } from './components/layout/MobileTabBar';
 import { SettingsModal } from './components/layout/SettingsModal';
 import { ShortcutsModal } from './components/layout/ShortcutsModal';
 import { TopBar } from './components/layout/TopBar';
@@ -107,6 +108,9 @@ export function App() {
 
         {activeView === 'fleet' && <FleetDatabaseView allAircraft={allAircraft} />}
       </main>
+
+      {/* Native iOS Bottom Tab Bar on Mobile (<768px) */}
+      <MobileTabBar acarsCount={acarsMessages.length} />
 
       {/* Global Overlays & Modals */}
       <CommandPalette allAircraft={allAircraft} />

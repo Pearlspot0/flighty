@@ -84,32 +84,32 @@ export function FlightDeckView({
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-[#0B0F19] p-4 space-y-4">
       {/* Cockpit EFB Header Strip */}
-      <div className="cockpit-panel flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Gauge className="h-5 w-5 text-cyan-400" />
-            <div>
-              <h1 className="text-sm font-bold tracking-tight text-slate-100">
+      <div className="cockpit-panel flex flex-wrap items-center justify-between gap-3 rounded-xl px-3.5 py-3">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-3 lg:w-auto">
+          <div className="flex min-w-0 items-center gap-2">
+            <Gauge className="h-5 w-5 shrink-0 text-cyan-400" />
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-bold tracking-tight text-slate-100">
                 FlightDeck EFB & Primary Flight Display
               </h1>
-              <p className="text-[11px] text-slate-400">
+              <p className="truncate text-[11px] text-slate-400">
                 Real-time avionics telemetry & derived attitude instrumentation
               </p>
             </div>
           </div>
 
-          <div className="h-6 w-px bg-slate-800 hidden sm:block" />
+          <div className="h-6 w-px bg-slate-800 hidden lg:block" />
 
           {/* Active Aircraft Selector */}
-          <div className="flex items-center gap-2">
-            <label htmlFor="flightdeck-ac-select" className="text-[11px] uppercase tracking-wider text-slate-400">
+          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+            <label htmlFor="flightdeck-ac-select" className="shrink-0 text-[11px] uppercase tracking-wider text-slate-400">
               Active Frame
             </label>
             <select
               id="flightdeck-ac-select"
               value={activeAircraft.icao24}
               onChange={(e) => selectAircraft(e.target.value)}
-              className="rounded-lg bg-[#080D17] px-3 py-1.5 font-mono-tech text-xs font-semibold text-cyan-300 border border-slate-700 focus:border-cyan-400 focus:outline-none"
+              className="min-w-0 flex-1 sm:flex-none max-w-full rounded-lg bg-[#080D17] px-2.5 py-1.5 font-mono-tech text-xs font-semibold text-cyan-300 border border-slate-700 focus:border-cyan-400 focus:outline-none"
             >
               {allAircraft.map((ac) => (
                 <option key={ac.icao24} value={ac.icao24}>
